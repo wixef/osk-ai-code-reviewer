@@ -1,7 +1,7 @@
 import http from 'node:http';import fs from 'node:fs/promises';import {fileURLToPath} from 'node:url';import {review,importPR} from './provider.mjs';
 const port=Number(process.env.PORT||8787);const root=new URL('../docs/',import.meta.url);
-const assets={'/':'index.html','/index.html':'index.html','/app.mjs':'app.mjs','/core.mjs':'core.mjs','/fixtures.mjs':'fixtures.mjs','/style.css':'style.css','/test-logs.json':'test-logs.json'};
-const contentTypes={html:'text/html; charset=utf-8',mjs:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',json:'application/json'};
+const assets={'/':'index.html','/index.html':'index.html','/app.mjs':'app.mjs','/core.mjs':'core.mjs','/fixtures.mjs':'fixtures.mjs','/style.css':'style.css','/test-logs.json':'test-logs.json','/icon.svg':'icon.svg'};
+const contentTypes={html:'text/html; charset=utf-8',mjs:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',json:'application/json',svg:'image/svg+xml'};
 const send=(res,status,data)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(data))};
 let active=false,last=0;
 const server=http.createServer(async(req,res)=>{

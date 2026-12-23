@@ -6,7 +6,7 @@ import path from 'node:path';
 const runner=process.env.PLAYWRIGHT_MODULE;
 const {chromium}=runner?await import(pathToFileURL(runner)):await import('playwright');
 const root=fileURLToPath(new URL('../docs/',import.meta.url));
-const types={'.html':'text/html','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png'};
+const types={'.html':'text/html','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.svg':'image/svg+xml'};
 const prefix='/osk-ai-code-reviewer/';
 const server=createServer(async(req,res)=>{
   try{const u=new URL(req.url,'http://localhost');if(!u.pathname.startsWith(prefix)){res.writeHead(404);res.end();return}
@@ -19,7 +19,7 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 let browser;
 try{
  browser=await chromium.launch({headless:true});
- const base='http://127.0.0.1:'+server.address().port+prefix;
+ const base=process.env.PUBLIC_URL||('http://127.0.0.1:'+server.address().port+prefix);
  for(const width of [320,360,375,390,430,1440]){
    const page=await browser.newPage({viewport:{width,height:width===1440?1000:844},deviceScaleFactor:1});
    const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -27,9 +27,23 @@ try{
    assert.match(await page.locator('#notice').textContent(),/отчёты по примерам подготовлены заранее.*OpenRouter доступно в локальной версии/);
    assert.equal(await page.locator('#mode').textContent(),'Интерактивная проверка');
    assert(!/(демо|demo)/i.test(await page.locator('body').innerText()));
-   await page.locator('#run').click();await page.locator('.finding').waitFor();
-   await page.locator('.finding button').first().click();
+   await page.locator('#run').focus();await page.keyboard.press('Enter');await page.locator('.finding').waitFor();
+   assert.equal(await page.locator('#evidenceGate').textContent(),'1 / 1');
+   await page.locator('#jumpReport').click();assert(await page.locator('#report').evaluate(e=>e===document.activeElement));
+   assert.equal(await page.locator('link[rel=icon]').getAttribute('href'),'icon.svg');
+   assert.equal(await page.locator('#triageGate').textContent(),'0 / 1');
+   await page.locator('.citation button').first().focus();await page.keyboard.press('Enter');
+   assert.equal(await page.locator('.row.target').count(),1);
+   assert(await page.locator('.row.target').evaluate(e=>e===document.activeElement));
+   await page.locator('#toggleLog').click();assert.equal(await page.locator('#toggleLog').getAttribute('aria-expanded'),'true');
+   await page.locator('.decision-controls button').first().click();
    await page.locator('#history .history').waitFor();
+   assert.equal(await page.locator('#triageGate').textContent(),'1 / 1');
+   await page.locator('#findingFilter').selectOption('pending');assert.equal(await page.locator('.finding').count(),0);
+   await page.locator('#findingFilter').selectOption('confirmed');assert.equal(await page.locator('.finding').count(),1);
+   await page.locator('#findingFilter').selectOption('all');
+   const downloadPromise=page.waitForEvent('download');await page.locator('#export').click();const download=await downloadPromise;
+   const data=JSON.parse(await fs.readFile(await download.path(),'utf8'));assert.match(data.diffSha256,/^[a-f0-9]{64}$/);assert.equal(data.findings[0].decision,'confirmed');assert.equal(data.decisions.length,1);
    await page.locator('#testLog').filter({hasText:'Хеш лога проверен'}).waitFor();
    assert.equal(await page.locator('#testState').textContent(),'ПРОВАЛЕН');
    await page.locator('#logFile').setInputFiles({name:'external.log',mimeType:'text/plain',buffer:Buffer.from('External test output: PASS')});
@@ -46,9 +60,10 @@ try{
    assert(await page.locator('#import').isDisabled());
    await page.locator('details summary').click();
    assert.equal(errors.length,0);
-   await page.reload();await page.locator('#history .history').waitFor();
+   await page.reload();await page.locator('#history .history').waitFor();await page.locator('#run').click();await page.locator('.finding').waitFor();assert.equal(await page.locator('.decision-controls button').first().isDisabled(),true);
+   assert.equal(await page.locator('#triageGate').textContent(),'1 / 1');
    for(const id of ['clean','ambiguous','injection','empty']){await page.locator('[data-id="'+id+'"]').click();await page.locator('#run').click();await page.locator('#findings .empty').waitFor();}
-   await page.locator('[data-id="bug"]').click();await page.locator('#run').click();await page.locator('.finding button').last().click();await page.locator('#history .history').first().waitFor();
+   await page.locator('[data-id="bug"]').click();await page.locator('#run').click();await page.locator('.decision-controls button').last().click();await page.locator('#history .history').first().waitFor();
    assert.equal(await page.locator('#history .history').count(),2);
    if(process.env.SCREENSHOTS==='1'&&[390,1440].includes(width)){await page.locator('#clearHistory').click();await page.locator('[data-id="bug"]').click();await page.locator('#run').click();await page.screenshot({path:path.join(root,'screenshots',width===390?'review-mobile.png':'code-review.png'),fullPage:true});}
    await page.close();

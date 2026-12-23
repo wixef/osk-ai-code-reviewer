@@ -40,3 +40,23 @@ export function validateReport(report,files){
 }
 export function checkSecrets(text){return /(?:sk-or-v1-|sk-proj-|ghp_|github_pat_|AKIA)[A-Za-z0-9_-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|(?:api[_-]?key|password|secret|token)\s*[:=]\s*['"][^'"]{8,}['"]/i.test(text)}
 export function logStatus(text){if(!text?.trim())return {status:'not-run',source:'No log imported'};if(text.length>LIMITS.log)throw Error('Log exceeds 12,000 characters');return {status:'unverified',source:'User-supplied log (not authenticated)',text};}
+
+// Pure audit helpers: decisions bind to the exact diff and finding citation.
+export function decisionKey(diffHash,f){return diffHash?JSON.stringify([diffHash,f.file,f.line,f.title]):null}
+export function restoreDecisions(report,diffHash,history){
+ if(!diffHash)return;
+ for(const finding of report.findings){
+  const key=decisionKey(diffHash,finding);
+  const item=history.find(h=>h.key===key&&h.diffHash===diffHash&&['confirmed','rejected'].includes(h.decision));
+  if(item)finding.decision=item.decision;
+ }
+}
+export function triageSummary(report){
+ const findings=report?.findings||[],withheld=report?.rejected?.length||0;
+ const confirmed=findings.filter(f=>f.decision==='confirmed').length,rejected=findings.filter(f=>f.decision==='rejected').length;
+ return {valid:findings.length,withheld,confirmed,rejected,decided:confirmed+rejected,pending:findings.length-confirmed-rejected};
+}
+export async function sha256(text){
+ const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));
+ return [...new Uint8Array(bytes)].map(n=>n.toString(16).padStart(2,'0')).join('');
+}

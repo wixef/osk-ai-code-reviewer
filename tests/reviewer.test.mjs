@@ -9,3 +9,16 @@ test('rate limit and 5xx are explicit, fallback free only',async()=>{await asser
 test('bad output rejected; empty bypasses provider',async()=>{await assert.rejects(review(bug.diff,{apiKey:'test',fetcher:async()=>new Response(JSON.stringify({choices:[{message:{content:'not json'}}]}))}),/malformed JSON/);const r=await review('',{apiKey:'',fetcher:()=>{throw Error('unexpected')}});assert.equal(r.source,'empty')});
 test('PR endpoint allowlist and read-only import',async()=>{assert.equal(prEndpoint('https://github.com/a/b/pull/42'),'https://api.github.com/repos/a/b/pulls/42');for(const x of ['http://github.com/a/b/pull/2','https://github.com.evil/a/b/pull/2','https://127.0.0.1/a/b/pull/2'])assert.throws(()=>prEndpoint(x));const r=await importPR('https://github.com/a/b/pull/42',{fetcher:async(u,o)=>{assert.equal(o.redirect,'error');return new Response(bug.diff)}});assert.equal(r,bug.diff);await assert.rejects(importPR('https://github.com/a/b/pull/42',{fetcher:async()=>new Response('',{status:404})}),/declined access/)});
 test('real fixture log hashes, diff binding and statuses',async()=>{const logs=JSON.parse(await fs.readFile(new URL('../docs/test-logs.json',import.meta.url)));for(const [id,status] of [['bug','failed'],['clean','passed']]){const l=logs[id];assert.equal(l.status,status);assert.equal(createHash('sha256').update(l.log).digest('hex'),l.sha256);assert.equal(createHash('sha256').update(FIXTURES.find(f=>f.id===id).diff).digest('hex'),l.diffSha256)}assert.equal(logStatus('PASS').status,'unverified');assert.equal(logStatus('').status,'not-run')});
+test('audit helpers restore only exact diff and finding, newest decision wins',async()=>{
+ const {triageSummary,decisionKey,restoreDecisions,sha256}=await import('../docs/core.mjs');
+ const report=validateReport(bug.report,parseDiff(bug.diff));
+ const hash=await sha256(bug.diff);
+ assert.equal(hash.length,64);
+ const f=report.findings[0],key=decisionKey(hash,f);
+ const newest={key,diffHash:hash,decision:'rejected'},old={key,diffHash:hash,decision:'confirmed'};
+ restoreDecisions(report,'different',[newest]);assert.equal(f.decision,'pending');
+ restoreDecisions(report,hash,[{...newest,key:'different'}]);assert.equal(f.decision,'pending');
+ restoreDecisions(report,hash,[newest,old]);assert.equal(f.decision,'rejected');
+ assert.deepEqual(triageSummary(report),{valid:1,withheld:0,confirmed:0,rejected:1,decided:1,pending:0});
+ assert.deepEqual(triageSummary(null),{valid:0,withheld:0,confirmed:0,rejected:0,decided:0,pending:0});
+});

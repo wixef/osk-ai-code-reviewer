@@ -1,7 +1,41 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OSK AI Code Reviewer</title><link rel="stylesheet" href="style.css"></head><body>
-<header><div class="brand"><b>OSK</b><span>STUDIO / AI</span><i></i><strong>CODE REVIEWER</strong></div><div class="header-right"><span id="mode">Интерактивная проверка</span><span class="dot"></span></div></header>
-<main><section class="hero"><div><p class="eyebrow">РАБОЧЕЕ ПРОСТРАНСТВО / 01</p><h1>Ревью с доказательствами.</h1><p>Проверяйте изменения кода, обосновывайте замечания и принимайте решение самостоятельно.</p></div><div class="hero-stat"><span>ТОЛЬКО ЧТЕНИЕ</span><strong>01 / РЕВЬЮ</strong><small>Без автоматического merge и комментариев</small></div></section>
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="OSK AI Code Reviewer — инженерная проверка изменений с доказательствами, результатами тестов и решениями человека.">
+<title>OSK AI Code Reviewer • Review workspace</title>
+<link rel="icon" type="image/svg+xml" href="icon.svg"><link rel="stylesheet" href="style.css">
+</head><body>
+<a class="skip" href="#review">Перейти к проверке</a>
+<header><div class="brand"><b>OSK</b><span>STUDIO / AI</span><i></i><img src="icon.svg" width="32" height="32" alt=""><strong>CODE REVIEWER</strong></div><div class="header-right"><span id="mode">Интерактивная проверка</span><span class="dot"></span></div></header>
+<main>
+<section class="hero"><div><p class="eyebrow"><span class="hero-mark">⌘</span> OSK AI / ENGINEERING</p><h1>Проверка кода.</h1><p>Изменения, доказательства и решение инженера в одном рабочем пространстве.</p></div><div class="hero-stat"><span>POLICY / 01</span><strong>Read-only review</strong><small>Без записи в GitHub и исполнения кода</small></div></section>
 <div class="notice" id="notice">Интерактивный сценарий · отчёты по примерам подготовлены заранее. Реальное AI-ревью через OpenRouter доступно в локальной версии.</div>
-<div class="workspace"><aside><div class="section-title"><h2>Очередь проверок</h2><span>05</span></div><div id="queue"></div><details><summary>Импорт diff / публичного PR</summary><label>Unified diff<textarea id="custom" placeholder="Вставьте unified diff"></textarea></label><button id="load">Загрузить diff</button><label>Ссылка на публичный PR GitHub<input id="pr" placeholder="https://github.com/owner/repo/pull/123"></label><label class="checkbox"><input type="checkbox" id="prConsent"> Разрешаю чтение PR без изменений</label><button id="import">Импортировать PR</button></details><div class="aside-note">Весь код считается недоверенными данными. Произвольный код не выполняется.</div></aside>
-<section class="panel"><div class="panel-top"><div><p class="eyebrow">ВЫБРАННОЕ ИЗМЕНЕНИЕ</p><h2 id="title"></h2><span id="meta"></span></div><div id="status" class="pill">В очереди</div></div><div class="actions"><label><input id="consent" type="checkbox"> Разрешаю отправить этот diff в OpenRouter (только live-режим)</label><button id="run" class="primary">Проверить изменения</button></div><div id="error" role="alert"></div><div class="section-title"><h3>Изменённые файлы</h3><span id="stats"></span></div><div id="diff"></div>
-<div class="section-title"><h3>Результаты тестов</h3><span id="testState" class="pill"></span></div><p class="evidence-note">Результаты тестов показаны отдельно. При live-анализе AI получает только diff, без логов тестов.</p><div id="testLog"></div><label>Импорт внешнего лога тестов <input type="file" id="logFile" accept=".txt,.log,.json"></label><div class="section-title"><h3>Отчёт ревью</h3><span id="model"></span></div><p id="summary">Запустите проверку, чтобы увидеть отчёт.</p><div id="findings"></div><div class="section-title"><h3>История решений</h3><button id="clearHistory" class="quiet">Очистить историю</button></div><div id="history"></div></section></div></main><footer>OSK STUDIO / AI ПОД КОНТРОЛЕМ ЧЕЛОВЕКА <span>OSK AI Code Reviewer · Версия 1.0</span></footer><script type="module" src="app.mjs"></script></body></html>
+<div class="workspace">
+<aside aria-label="Очередь и импорт"><div class="section-title"><h2>Очередь</h2><span class="count">05</span></div><p class="aside-intro">Выберите изменение для ревью.</p><div id="queue"></div>
+<details><summary>Импорт diff / публичного PR</summary><p id="importHelp" class="aside-note">Для своего diff необходим локальный сервер.</p><label>Unified diff<textarea id="custom" placeholder="Вставьте unified diff"></textarea></label><button id="load">Загрузить diff</button><label>Ссылка на публичный PR GitHub<input id="pr" placeholder="https://github.com/owner/repo/pull/123"></label><label class="checkbox"><input type="checkbox" id="prConsent"> Разрешаю чтение PR без изменений</label><button id="import">Импортировать PR</button></details>
+<div class="aside-note safety"><span class="safety-mark">✓</span><div><strong>Безопасное ревью</strong><p>Код считается недоверенными данными. Только чтение, проверка цитат и решения человека.</p></div></div></aside>
+<section class="panel" id="review" tabindex="-1">
+<div class="panel-top"><div><p class="eyebrow">01 / ИЗМЕНЕНИЕ</p><h2 id="title"></h2><span id="meta"></span></div><div id="status" class="pill" role="status" aria-live="polite">В очереди</div></div>
+<div class="review-meta"><span id="fingerprint">Diff SHA-256: —</span><button id="copyFingerprint" class="quiet" disabled aria-label="Копировать SHA-256 diff">Копировать</button></div>
+<div class="actions"><label><input id="consent" type="checkbox"> Разрешаю отправить этот diff в OpenRouter</label><button id="jumpReport" class="quiet" hidden>К замечаниям ↓</button><button id="run" class="primary">Проверить изменения <span aria-hidden="true">→</span></button></div>
+<div id="error" role="alert"></div><div id="toast" class="sr-only" role="status" aria-live="polite"></div>
+<section class="gates" aria-label="Контроль качества"><div class="gate"><span>01 / DIFF</span><strong id="diffGate">—</strong><small id="stats"></small></div><div class="gate"><span>02 / TESTS</span><strong id="testState" aria-live="polite">—</strong><small id="testGateNote"></small></div><div class="gate"><span>03 / EVIDENCE</span><strong id="evidenceGate">—</strong><small id="evidenceNote">Ожидает отчёт</small></div><div class="gate"><span>04 / TRIAGE</span><strong id="triageGate">—</strong><small id="triageNote">Решение человека</small></div></section>
+<div class="workbench">
+<section class="source-column" aria-label="Доказательства">
+<div class="section-title"><div><p class="eyebrow">SOURCE / 01</p><h3>Изменённые файлы</h3></div><span class="mini-tag">Unified diff</span></div>
+<div id="fileList" class="file-list" aria-label="Файлы изменения"></div><div id="diff"></div>
+<div class="section-title"><div><p class="eyebrow">VALIDATION / 02</p><h3>Результаты тестов</h3></div><button id="toggleLog" class="quiet" aria-expanded="false">Развернуть лог</button></div>
+<p class="evidence-note">Отдельное свидетельство. При live-анализе модель получает diff, не логи тестов.</p>
+<div id="testLog"></div><label class="upload-label">Импорт внешнего лога тестов <input type="file" id="logFile" accept=".txt,.log,.json"></label>
+</section>
+<section class="report-column" id="report" tabindex="-1" aria-label="Отчёт ревью">
+<div class="section-title"><div><p class="eyebrow">REVIEW / 03</p><h3>Замечания</h3></div><button id="export" class="quiet" disabled>Скачать JSON</button></div>
+<div id="model" class="model-source"></div><p id="summary">Запустите проверку, чтобы увидеть отчёт.</p>
+<div id="triageTools" class="triage-tools" hidden><label>Фильтр <select id="findingFilter"><option value="all">Все замечания</option><option value="pending">Ожидают решения</option><option value="confirmed">Подтверждённые</option><option value="rejected">Отклонённые</option></select></label><span id="findingCount"></span></div>
+<div id="findings"></div>
+<div class="report-tip"><span>ⓘ</span> <p>Проверенная ссылка на строку не гарантирует правильность вывода. Итоговое решение остаётся за человеком.</p></div>
+</section>
+</div>
+<section class="history-section" aria-label="История решений"><div class="section-title"><div><p class="eyebrow">AUDIT / 04</p><h3>История решений</h3></div><button id="clearHistory" class="quiet">Очистить историю</button></div><p class="evidence-note">Журнал сохраняется в этом браузере; решения привязаны к отпечатку diff и цитате.</p><div id="history"></div></section>
+</section></div></main>
+<footer>OSK STUDIO / AI ПОД КОНТРОЛЕМ ЧЕЛОВЕКА <span>OSK AI Code Reviewer · Версия 1.1</span></footer><script type="module" src="app.mjs"></script></body></html>
