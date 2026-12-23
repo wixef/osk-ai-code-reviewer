@@ -2,7 +2,7 @@ import {FIXTURES} from './fixtures.mjs';
 import {parseDiff,validateReport,logStatus,checkSecrets,triageSummary,decisionKey,restoreDecisions,sha256} from './core.mjs';
 const $=id=>document.getElementById(id);
 const el=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;if(cls)n.className=cls;return n};
-const labels={passed:'УСПЕШНО',failed:'ПРОВАЛЕН',unverified:'НЕ ПРОВЕРЕН','not-run':'НЕ ЗАПУСКАЛСЯ',critical:'КРИТИЧЕСКАЯ',high:'ВЫСОКАЯ',medium:'СРЕДНЯЯ',low:'НИЗКАЯ',hypothesis:'ГИПОТЕЗА','confirmed-by-diff':'ПОДТВЕРЖДАЕТСЯ DIFF',pending:'ОЖИДАЕТ РЕШЕНИЯ',confirmed:'ПОДТВЕРЖДЕНО',rejected:'ОТКЛОНЕНО','OpenRouter live':'OpenRouter · live',empty:'Нет diff'};
+const labels={passed:'УСПЕШНО',failed:'ПРОВАЛЕН',unverified:'НЕ ПРОВЕРЕН','not-run':'НЕ ЗАПУСКАЛСЯ',critical:'КРИТИЧЕСКАЯ',high:'ВЫСОКАЯ',medium:'СРЕДНЯЯ',low:'НИЗКАЯ',hypothesis:'ГИПОТЕЗА','confirmed-by-diff':'ВЫВОД МОДЕЛИ ПО DIFF',pending:'ОЖИДАЕТ РЕШЕНИЯ',confirmed:'ПОДТВЕРЖДЕНО',rejected:'ОТКЛОНЕНО','OpenRouter live':'OpenRouter · live',empty:'Нет diff'};
 const label=v=>labels[v]||v;
 let selected=FIXTURES[0],files=[],live=false,local=false,report=null,busy=false,logs={},history=[],diffHash='',currentTest=null,selectionEpoch=0,logEpoch=0,parsed=false;
 let rows=new Map(),fileNodes=new Map();
@@ -114,7 +114,7 @@ function renderReport(){
  if(state.valid&&!visible.length)out.append(el('p','Нет замечаний с выбранным статусом.','empty'));
  for(const f of visible){
   const card=el('article',undefined,'finding');const top=el('div',undefined,'finding-top');
-  top.append(el('span',label(f.severity),'severity '+f.severity),el('span',label(f.certainty),'certainty'));card.append(top,el('h4',f.title));
+  top.append(el('span',label(f.severity),'severity '+f.severity),el('span',f.certainty==='confirmed-by-diff'&&!report.model?'ЦИТАТА ПРОВЕРЕНА':label(f.certainty),'certainty'));card.append(top,el('h4',f.title));
   const cite=el('div',undefined,'citation'),target=el('button',f.file+':'+f.line),copy=el('button','Копировать цитату','quiet');
   target.title='Перейти к строке';target.onclick=()=>jumpTo(f);copy.onclick=()=>copyText(f.file+':'+f.line+'\n'+f.evidence,copy);cite.append(target,copy);
   card.append(cite,el('code',f.evidence),el('p',f.explanation),el('p','Предложение: '+f.suggestion));

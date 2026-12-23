@@ -66,6 +66,38 @@ try{
    await page.locator('[data-id="bug"]').click();await page.locator('#run').click();await page.locator('.decision-controls button').last().click();await page.locator('#history .history').first().waitFor();
    assert.equal(await page.locator('#history .history').count(),2);
    if(process.env.SCREENSHOTS==='1'&&[390,1440].includes(width)){await page.locator('#clearHistory').click();await page.locator('[data-id="bug"]').click();await page.locator('#run').click();await page.screenshot({path:path.join(root,'screenshots',width===390?'review-mobile.png':'code-review.png'),fullPage:true});if(width===390){await page.locator('#review').evaluate(e=>e.scrollIntoView({block:'start'}));await page.screenshot({path:path.join(root,'screenshots','review-mobile-viewport.png'),fullPage:false});await page.locator('#report').evaluate(e=>e.scrollIntoView({block:'start'}));await page.screenshot({path:path.join(root,'screenshots','review-mobile-finding.png'),fullPage:false});}else{await page.evaluate(()=>scrollTo(0,0));await page.locator('#review').evaluate(e=>e.scrollIntoView({block:'start'}));await page.screenshot({path:path.join(root,'screenshots','review-desktop-viewport.png'),fullPage:false});}}
+   if(width===1440){
+     await page.locator('details summary').click();
+     const composite='diff --git a/new.js b/new.js\nnew file mode 100644\n--- /dev/null\n+++ b/new.js\n@@ -0,0 +1 @@\n+newCall()\ndiff --git a/old.js b/old.js\ndeleted file mode 100644\n--- a/old.js\n+++ /dev/null\n@@ -1 +0,0 @@\n-oldCall()';
+     await page.locator('#custom').fill(composite);await page.locator('#load').click();
+     assert.equal(await page.locator('.file').count(),2);assert.equal(await page.locator('.row.plus').count(),1);assert.equal(await page.locator('.row.minus').count(),1);
+     await page.locator('#custom').fill('--- a/x\n+++ b/x\n@@ -1 +1 @@\n-a\n+b\n+unexpected');await page.locator('#load').click();
+     await page.locator('#error').filter({hasText:'Unexpected line'}).waitFor();
+     assert.equal(await page.locator('#diffGate').textContent(),'Ошибка');
+   }
    await page.close();
+ }
+ // Simulated API test only; verify a late response cannot overwrite a newly selected diff.
+ if(!process.env.PUBLIC_URL){
+   const page=await browser.newPage({viewport:{width:1440,height:1000}});
+   await page.route('**/api/status',r=>r.fulfill({json:{local:true,live:true}}));
+   let release,requestStarted;
+   const pending=new Promise(r=>release=r),arrived=new Promise(r=>requestStarted=r);
+   await page.route('**/api/review',async route=>{
+     requestStarted();await pending;
+     await route.fulfill({json:{summary:'Late report',findings:[],rejected:[],model:'mock:free',source:'OpenRouter live'}});
+   });
+   await page.goto(base);await page.locator('#mode').filter({hasText:'Live'}).waitFor();
+   await page.locator('#consent').check();await page.locator('#run').click();await arrived;
+   await page.locator('[data-id="clean"]').click();release();
+   await page.waitForFunction(()=>!document.getElementById('run').disabled);
+   assert.equal(await page.locator('#title').textContent(),'Обозначение валюты');
+   assert.equal(await page.locator('#summary').textContent(),'Запустите проверку, чтобы увидеть отчёт.');
+   assert.equal(await page.locator('#status').textContent(),'В очереди');
+   await page.unroute('**/api/review');
+   await page.route('**/api/review',r=>r.fulfill({status:429,json:{error:'Free model rate limited (429). Retry later.'}}));
+   await page.locator('#consent').check();await page.locator('#run').click();await page.locator('#error').filter({hasText:'429'}).waitFor();
+   assert.equal(await page.locator('#status').textContent(),'Ошибка');assert.equal(await page.locator('#model').textContent(),'');
+   assert(await page.locator('#export').isDisabled());await page.close();
  }
 }finally{await browser?.close();server.close()}

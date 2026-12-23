@@ -32,3 +32,63 @@ test('OSK stylesheet and product icon use grayscale only',async()=>{
   }
  }
 });
+test('standard Git multi-file and multi-hunk numbering: added, modified, deleted',()=>{
+ const diff=`diff --git a/new.js b/new.js
+new file mode 100644
+index 0000000..1111111
+--- /dev/null
++++ b/new.js
+@@ -0,0 +1,2 @@
++const a = 1;
++const b = 2;
+diff --git a/old.js b/old.js
+deleted file mode 100644
+index 1111111..0000000
+--- a/old.js
++++ /dev/null
+@@ -1,2 +0,0 @@
+-const x = 1;
+-const y = 2;
+diff --git a/stock.js b/stock.js
+--- a/stock.js
++++ b/stock.js
+@@ -2,3 +2,4 @@
+ // context
+-old()
++newCall()
++addedCall()
+ // context again
+@@ -20 +21 @@
+-oldTitle()
++newTitle()`;
+ const files=parseDiff(diff);
+ assert.deepEqual(files.map(f=>[f.path,f.changeType]),[['new.js','added'],['old.js','deleted'],['stock.js','modified']]);
+ assert.deepEqual(files[0].lines.map(r=>[r.old,r.new]),[[null,1],[null,2]]);
+ assert.deepEqual(files[1].lines.map(r=>[r.old,r.new]),[[1,null],[2,null]]);
+ assert.deepEqual(files[2].lines.map(r=>[r.old,r.new]),[[2,2],[3,null],[null,3],[null,4],[4,5],[20,null],[null,21]]);
+});
+test('reject overlapping, out-of-range, extra hunk lines, fake deletes and binary files',()=>{
+ const base='--- a/x\n+++ b/x\n@@ -1 +1 @@\n-a\n+b';
+ for(const malformed of [
+  base+'\n+extra',base+'\n@@ -1 +1 @@\n-a\n+b',
+  '--- a/x\n+++ b/x\n@@ -9007199254740999 +1 @@\n-a\n+b',
+  '--- a/x\n+++ /dev/null\n@@ -1 +1 @@\n-a\n+b',
+  '--- /dev/null\n+++ b/x\n@@ -1 +1 @@\n-a\n+b',
+  'diff --git a/p.png b/p.png\nBinary files a/p.png and b/p.png differ'
+ ])assert.throws(()=>parseDiff(malformed));
+ assert.equal(parseDiff(base+'\n\\ No newline at end of file').length,1);
+});
+test('exact indentation must match; incorrect line/context/deletion withheld',()=>{
+ const files=parseDiff('--- a/x\n+++ b/x\n@@ -1,2 +1,2 @@\n context\n-old\n+  new');
+ const common={...bug.report.findings[0],file:'x',line:2};
+ const findings=[{...common,evidence:'new'},{...common,line:1,evidence:'context'},{...common,evidence:'old'},{...common,evidence:'  new'}];
+ const r=validateReport({summary:'QA',findings},files);
+ assert.equal(r.findings.length,1);assert.equal(r.rejected.length,3);assert.equal(r.findings[0].evidence,'  new');
+});
+test('model should not infer business requirements and keep uncertainties hypothetical',async()=>{
+ await review(bug.diff,{apiKey:'test',fetcher:async(url,options)=>{
+  const prompt=JSON.parse(options.body).messages[0].content;
+  assert.match(prompt,/Do not invent business requirements/);assert.match(prompt,/prefer no finding/);assert.match(prompt,/hypothesis/);
+  return good();
+ }});
+});

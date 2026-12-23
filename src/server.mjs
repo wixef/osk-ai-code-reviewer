@@ -14,13 +14,17 @@ const server=http.createServer(async(req,res)=>{
   if(req.method!=='POST'||!['/api/review','/api/import'].includes(path))return send(res,404,{error:'Not found'});
   if(req.headers.origin&&!['http://127.0.0.1:'+port,'http://localhost:'+port].includes(req.headers.origin))return send(res,403,{error:'Local origin required'});
   if(req.headers['content-type']?.split(';')[0]!=='application/json')return send(res,415,{error:'JSON required'});
-  if(active||Date.now()-last<1500)return send(res,429,{error:'One request at a time; retry shortly.'});
-  active=true;last=Date.now();
-  try{
-   const chunks=[];let bytes=0;
-   for await(const chunk of req){bytes+=chunk.length;if(bytes>70000)return send(res,413,{error:'Request too large'});chunks.push(chunk)}
+  if(Number(req.headers['content-length']||0)>70000)return send(res,413,{error:'Request too large'});
+  const chunks=[];let bytes=0;
+  for await(const chunk of req.iterator({destroyOnReturn:false})){bytes+=chunk.length;if(bytes>70000){req.resume();return send(res,413,{error:'Request too large'})}chunks.push(chunk)}
    let input;try{input=JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{return send(res,400,{error:'Invalid JSON'})}
+   if(!input||typeof input!=='object'||Array.isArray(input))return send(res,400,{error:'JSON object required'});
    if(input.authorized!==true)return send(res,400,{error:'Explicit consent required'});
+   if(path==='/api/review'&&typeof input.diff!=='string')return send(res,400,{error:'Diff must be text'});
+   if(path==='/api/import'&&typeof input.url!=='string')return send(res,400,{error:'Enter public GitHub PR URL'});
+   if(active||Date.now()-last<1500)return send(res,429,{error:'One request at a time; retry shortly.'});
+   active=true;last=Date.now();
+   try{
    if(path==='/api/import')return send(res,200,{diff:await importPR(input.url)});
    return send(res,200,await review(input.diff));
   }finally{active=false;}
