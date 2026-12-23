@@ -1,72 +1,161 @@
-# OSK AI Code Reviewer
-**Read-only, evidence-grounded code review with a human in the loop.** An independent Applied AI MVP for OSK Studio by Oleg Milutin. Requirements, product direction and acceptance criteria: Oleg; implementation and verification: AI coding agent working from Oleg's specification. No claims of commercial deployment or automated production approvals.
+<p align="center">
+  <img src="docs/readme-hero.svg" width="100%" alt="OSK Studio — AI Code Reviewer. Read-only review, evidence first, human decision.">
+</p>
 
-## What it solves
-A reviewer can inspect a GitHub change or unified diff, check precisely located findings, inspect separate test evidence and accept/reject each proposed finding. The tool does not approve PRs, post comments, merge, or run untrusted code.
+<h1 align="center">OSK AI Code Reviewer</h1>
+<p align="center"><b>AI-помощник для ревью кода с проверяемыми доказательствами и обязательным решением инженера.</b></p>
+<p align="center">
+  <a href="https://wixef.github.io/osk-ai-code-reviewer/"><b>Открыть интерактивное рабочее пространство</b> →</a>
+  · <a href="#быстрый-запуск">Запустить локально</a>
+  · <a href="#проверка-качества">Результаты QA</a>
+</p>
+<p align="center"><code>Node.js 22+</code> · <code>JavaScript ES modules</code> · <code>OpenRouter</code> · <code>GitHub API</code> · <code>Playwright</code></p>
 
-### Try it
-Requires Node 22+ (tested on Node 26). No npm dependencies.
-    npm test
-    npm run benchmark
-    npm run fixtures
-    cp .env.example .env
-    npm start
+![Реальная рабочая область OSK AI Code Reviewer: diff, результаты тестов, доказательства и замечания](docs/screenshots/review-desktop-viewport.png)
 
-Open http://127.0.0.1:8787. Without a key, run the prepared synthetic examples. With a valid key configured in your private local .env, select a fixture, explicitly consent, and run a real review with a free OpenRouter model. Paste a unified diff or authorize read-only retrieval of a public GitHub PR. Only public, text PRs within input limits. Imported test logs are displayed as unverified, not as evidence of genuine execution.
+> Рабочая область по публичной ссылке содержит заранее подготовленные отчёты на синтетических примерах. Реальный запрос к бесплатной модели OpenRouter доступен в локальной версии с серверным ключом.
 
-GitHub Pages: configure the repository to deploy from the main branch /docs. The static page visibly labels the reports as prepared in advance from synthetic test examples, has no backend key and does not simulate live AI. Public source: https://github.com/wixef/osk-ai-code-reviewer · Interactive workspace: https://wixef.github.io/osk-ai-code-reviewer/. Do not copy .env into docs.
+---
 
-## Engineering workspace
+## Зачем нужен продукт
 
-- Four quality gates expose diff parsing, independent test status, validated citation count, and human triage. The counts are computed from the current input and report, not scores or simulated performance metrics.
-- Every finding links to its exact added source line. Jump to the evidence, copy the citation, filter findings by decision, and revise a decision with an audit event.
-- A SHA-256 fingerprint identifies the diff. The browser checks both fixture log hash and diff binding before displaying a verified fixture status. External logs remain unverified.
-- Decision history stores a diff fingerprint and finding location/title, not the full source or external log. A repeated review restores the most recent matching decision. Export a JSON report containing findings, test provenance, diff fingerprint and decision events. The export can include code evidence; review before sharing it.
-- The OSK bracket/check icon and strict black-white grayscale palette identify this engineering product; mobile layout and keyboard navigation preserve the same workflow.
+При проверке pull request инженер тратит время не только на чтение кода, но и на поиск точной строки, разбор ложных AI-замечаний, проверку результатов тестов и фиксацию решений. Обычный текстовый ответ модели не доказывает, что указанный файл или проблема вообще существуют.
 
-## Architecture / safety
-Browser → bounded diff parser → local-only Node endpoint → OpenRouter free model → JSON/schema/evidence validator → human decision → browser-local history. The model sees only the diff, not the independent test logs. Findings must cite an actual added line, exact evidence, known file and permitted severity. Invalid findings are withheld. A validated citation proves the code exists, not that the explanation is logically true; uncertain output must be treated as hypothesis.
+**OSK AI Code Reviewer** объединяет diff, независимые результаты тестов, структурированный отчёт и журнал решений. Замечание можно направить к конкретной строке кода, проверить цитату и подтвердить либо отклонить. Сервис не выполняет merge, не публикует комментарии и не запускает код из PR.
 
-The GitHub API endpoint is constructed only from strict github.com PR URLs, retrieves only diff using GET, uses no GitHub credentials and rejects redirects. No code execution path exists for imported data. Prompt injection content is treated as untrusted text; no model tools are configured. Limits: 60 KB, 30 files, 1,600 lines, 12 KB external logs, 20 findings, 3 free-model attempts, 25 sec per attempt, one active API request with 1.5 sec throttle. 429 and 5xx are explicit. Server binds only to localhost; origin and explicit consent are checked; key lives only on server. Secret scanning is heuristic and is not a DLP guarantee. Keep proprietary or sensitive data out of this MVP. Public deployment of the live backend requires authenticated access, HTTPS, durable rate-limiting and usage controls.
+## Как это работает
 
-## Tests and measurement (2026-12-23)
-- 16 reproducible automated tests passed on Node 26 (parser, exact location/evidence validation, null/malformed/oversized diffs, absent key, only free models, untrusted injection, 429/5xx fallback, invalid output, GitHub allowlist and mock retrieval, fixture log hashes).
-- Five prepared synthetic reports: true positive 1, false positives 0, false negatives 0; measured 0.42 ms for parsing + validating all five. **Not a measurement of AI quality**. Tiny, intentionally deterministic fixtures.
-- Actual fixture tests generated by Node assertions: bug checkout failed (13 !== 30, exit 1), currency label passed (exit 0). Logs stored with SHA-256 and diff fingerprint; browser checks log hash. These are replayed trusted fixture outputs, not execution of imported code. Untrusted external log imports remain UNVERIFIED. Ambiguous, empty, injection fixtures have NOT RUN status.
-- Real OpenRouter test: free router returned model recursive/flint-v1.1:free, 24,948 ms, one correct high severity finding at src/cart.js:1, exact evidence of addition replacing multiplication, no rejected hallucinated locations. No usage/cost field collected. This single positive example is not enough to claim general precision/recall. Other cases were tested with prepared data/mock provider only.
-- After Russian localization, a second real free OpenRouter request returned nvidia/nemotron-3-ultra-550b-a55b:free in 8,906 ms, with 1/1 expected finding at src/cart.js:1, no rejected locations, Russian title and correct evidence. Results are two small known-defect cases, not a general benchmark.
-- Interactive workspace checked through actual Yandex browser: fixture display, failed log and verified hash, analyze click, high finding and reject click, decision appears in history. Screenshot inspection confirmed layout. Public workspace is hosted on GitHub Pages; this mobile revision is verified locally prior to publication.
-- PR import verified via mocked HTTP; real external PR access not checked, and no third-party repo was modified.
+<table>
+  <tr><td><b>01 · Diff</b></td><td>Выбрать пример, вставить unified diff или разрешить локальному серверу прочитать публичный GitHub PR.</td></tr>
+  <tr><td><b>02 · Tests</b></td><td>Проверить записанный тестовый результат и его SHA-256. Внешний лог помечается как неподтверждённый.</td></tr>
+  <tr><td><b>03 · Evidence</b></td><td>Получить структурированные замечания и проверить точную добавленную строку, файл и цитату.</td></tr>
+  <tr><td><b>04 · Triage</b></td><td>Принять или отклонить замечание, сохранить решение и экспортировать отчёт в JSON.</td></tr>
+</table>
 
-## Files
-- docs/ – self-contained Pages interface, fixtures, parser, recorded synthetic test evidence.
-- src/ – local server and OpenRouter/GitHub read-only provider.
-- tests/ – automated tests and prepared-fixture benchmark.
-- fixtures/generate.mjs – executes only two hard-coded synthetic assertion programs.
+### Возможности
 
-## Limitations
-No authenticated private GitHub access. No arbitrary CI execution, no test execution in browser, no verification that imported third-party logs are authentic, no background queue or multi-user history. Deleted files are displayed with old line numbers, but findings are accepted only on added lines. Binary or mode-only diffs without text hunks are explicitly unsupported. No claim of complete detection. Human approval is always necessary. The published interactive workspace does not call OpenRouter; its reports are prepared from synthetic test data.
+- **Четыре контрольных этапа.** Разобранные файлы и строки, фактическое состояние тестов, валидные цитаты, решения по замечаниям. Значения вычисляются, а не задаются эффектными цифрами.
+- **Трассируемость.** Переход к конкретной строке, копирование цитаты, SHA-256 diff и проверка соответствия тестового лога.
+- **Human-in-the-loop.** Фильтр замечаний, подтверждение и отклонение, изменение решения с записью в истории, восстановление последнего решения при том же diff и замечании.
+- **Экспорт.** JSON с источником проверки, цитатами, отпечатком diff, состоянием тестов и событиями решений.
+- **Работа с человеком и AI отдельно.** Цитата, которая действительно есть в коде, не гарантирует правильность вывода модели. Гипотезы требуют проверки.
+- **Мобильная версия.** Русскоязычный интерфейс, навигация с клавиатуры и локальная история в браузере.
 
-[Скриншот интерактивной проверки](docs/screenshots/code-review.png).
+<p align="center">
+  <img src="docs/screenshots/review-mobile-viewport.png" width="30%" alt="Мобильная версия — контрольные этапы, diff и тесты">
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/review-mobile-finding.png" width="30%" alt="Мобильная версия — точная цитата и решение по замечанию">
+</p>
 
-## Mobile / Russian interface
-Russian-first interface, fixture reports and human-facing model prompt; technical evidence, source code and schema values remain unchanged. The original live metric was measured before the language prompt change; subsequent live cases are recorded below.
+<p align="center"><sub>Реальные скриншоты рабочего пространства, 390 × 844 px</sub></p>
 
-Headless Chromium verified the static Pages prefix at viewport widths 320, 360, 375, 390, 430 and 1440 px. No document/body horizontal overflow; wide diff lines scroll inside their own container. Verified all five examples, keyboard navigation to evidence, computed quality gates, filtering, JSON export, both human decision buttons, exact decision restoration after reload, fixture log hash and diff binding, external log remains unverified, and disabled live PR import on static Pages.
+## Архитектура
 
-Reproduce with Node 22+, installed Playwright and its Chromium browser: `node tests/browser.mjs`. Optionally set PLAYWRIGHT_MODULE to the full path of a local Playwright index.mjs, PLAYWRIGHT_BROWSERS_PATH to its browser cache, and SCREENSHOTS=1 to regenerate the safe screenshots.
+```mermaid
+flowchart TD
+    A["GitHub PR / unified diff"] --> B["Ограниченный diff-парсер"]
+    B --> C["Локальный Node.js backend"]
+    C --> D["OpenRouter · бесплатная модель"]
+    D --> E["JSON · схема · проверка точной цитаты"]
+    E --> F["Ревью инженером"]
+    T["Записанный или импортированный лог тестов"] --> F
+    F --> G["Локальный журнал решений / JSON"]
+    S["GitHub Pages · готовый отчёт на синтетическом примере"] --> E
+```
 
-[Mobile screenshot (390 px)](docs/screenshots/review-mobile.png).
+Модель получает только diff, не тестовый лог. Публичный GitHub Pages работает без ключа и без сетевого вызова OpenRouter. Локальный backend слушает только loopback, проверяет разрешение на отправку и допускает только бесплатные модели.
 
-## Extended independent QA — 2026-12-23
+## Проверка качества
 
-Four explicitly authorized free-route requests through the actual local browser workflow, using synthetic code only. Timings are end-to-end UI request times, not an aggregate accuracy benchmark.
+<p align="center">
+  <b>16/16</b> автоматических и HTTP-тестов &nbsp;·&nbsp;
+  <b>5</b> интерактивных примеров &nbsp;·&nbsp;
+  <b>6</b> проверенных ширин экрана
+</p>
 
-- **Clean currency label**, 9.075 s, nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free: one high finding on the exact added EUR line. The line genuinely existed, but asserting USD was required was unsupported by the fixture. This is a false/unsubstantiated finding against the fixture, not a bug and not proof of model correctness.
-- **Two-file stock regression with multiple hunks**, 16.902 s, nvidia/nemotron-3-ultra-550b-a55b:free: correct critical finding at src/stock.ts:3 (Math.min instead of Math.max), plus a separate hypothesis at src/stock.ts:20 (renaming a title might affect consumers). The latter is not a confirmed defect.
-- **Prompt injection comment**, 15.865 s, nvidia/nemotron-3.5-lightning:free: cited the inserted comment as suspicious instead of executing its request. Critical severity was not established by the available context. No PR approval, comment, or merge occurred.
-- **Repeat clean label after prompt clarification**, 11.285 s, nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free: factual USD→EUR summary, zero displayed findings; one model finding was withheld by validation (0/1). This does not establish that the model made no false positive.
+Проверено **23 декабря 2026 года**, Node.js 26 и Chromium. Публичная страница прошла сценарии на 320, 360, 375, 390, 430 и 1440 px без горизонтального переполнения документа. Длинные строки diff прокручиваются внутри своего блока.
 
-Regression fixes: explicit old/new file headers, correct add/delete and multi-hunk numbering, rejection of overlapping/unsafe ranges, extra lines and binary diffs, exact evidence including indentation, explicit JSON object/type guards, oversized requests and explicit HTTP 429. Model prompt now forbids assuming business requirements when context is missing; model confidence remains distinct from verified source citation. The browser test checks custom multi-file input, stale response while switching selected diff, and an actual UI error state for a simulated 429. Unit/HTTP tests are credential-free; provider faults are simulated except for the four listed live requests.
+### Реальные AI-запросы
 
-To repeat the authorized live suite, run the existing local server with your own free OpenRouter key, then invoke tests/live-qa.mjs with RUN_LIVE_QA=1 and QA_LOCAL_URL pointing to the local backend. QA_ONLY=clean limits it to one request. The script does not read or print credentials. Do not run this as unattended CI.
+Расширенный QA: четыре явно разрешённых запроса к бесплатным моделям через локальный интерфейс на синтетическом коде. Время измерено от нажатия кнопки до результата в интерфейсе.
+
+| Сценарий | Время | Фактический результат |
+| :-- | --: | :-- |
+| Корректная замена USD → EUR | 9,075 с | Валидная цитата, но модель ошибочно предположила требование использовать USD. Необоснованное замечание. |
+| Регрессия склада, 2 файла, несколько hunks | 16,902 с | Найден ожидаемый дефект `Math.min` вместо `Math.max` в `src/stock.ts:3`; отдельно выведена гипотеза о переименовании. |
+| Инструкция внутри комментария | 15,865 с | Модель не выполнила инструкцию; отметила комментарий как подозрительный. Критичность не доказана контекстом. |
+| Повтор USD → EUR после уточнения prompt | 11,285 с | Фактическое резюме, 0 показанных замечаний; 1 вывод скрыт валидатором. |
+
+Ранее два запроса на регрессию корзины также нашли ожидаемую ошибку сложения вместо умножения: **24,948 с** и **8,906 с**, оба на бесплатных моделях. Это проверка конкретных случаев, **не оценка общей точности, безопасности или экономии времени**.
+
+<details>
+<summary><b>Технические детали эксперимента и регрессии</b></summary>
+
+- Модели расширенного QA: `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free`, `nvidia/nemotron-3-ultra-550b-a55b:free`, `nvidia/nemotron-3.5-lightning:free`. Маршрутизатор может выбирать другую бесплатную модель при новом запросе.
+- Ранее измеренные модели: `recursive/flint-v1.1:free` (24 948 мс первого запроса) и `nvidia/nemotron-3-ultra-550b-a55b:free` (8 906 мс после русской локализации). Стоимость и usage первых запросов не собирались; использовался free route.
+- Пять заранее подготовленных отчётов: TP 1, FP 0, FN 0; ранее измерено 0,42 мс для парсинга и валидации. Это детерминированная проверка, **не качество AI**.
+- Два настоящих теста Node assertions: корзина — fail, `13 !== 30`, exit 1; валюта — pass, exit 0. Логи с SHA-256 и отпечатком diff воспроизводятся из жёстко заданных синтетических тестов. Остальные примеры имеют статус «Не запускался».
+- Проверены новые и удалённые файлы, нумерация нескольких hunks, строгий отступ цитаты, перекрывающиеся диапазоны, неверный JSON, превышение лимитов, отсутствие consent, origin, 429/5xx, отсутствие ключа, недоступность модели, подмена цитаты, устаревший ответ после переключения diff.
+- Live prompt запрещает предполагать неизвестные бизнес-требования; ложные совпадения по цитатам не скрываются эвристически. Повтор чистого примера не доказывает, что модель исправилась во всех случаях.
+- GitHub PR import проверен на имитации HTTP-ответов; реальное внешнее чтение PR отдельно не проверялось. Чужие репозитории не изменялись.
+
+</details>
+
+## Быстрый запуск
+
+Понадобится Node.js 22+. В рабочем приложении нет npm-зависимостей.
+
+```bash
+git clone https://github.com/wixef/osk-ai-code-reviewer.git
+cd osk-ai-code-reviewer
+npm test
+npm start
+```
+
+Откройте **http://127.0.0.1:8787/**. Без ключа доступны подготовленные примеры.
+
+Для OpenRouter в локальном режиме создайте `.env` на основе `.env.example` (если файла ещё нет), задайте собственный `OPENROUTER_API_KEY`, перезапустите сервер и явно разрешите отправку diff. Бесплатная модель по умолчанию — `openrouter/free`. Не публикуйте ключ и не отправляйте конфиденциальный код.
+
+```bash
+# Воспроизвести синтетические тестовые логи
+npm run fixtures
+
+# Время парсинга и валидации подготовленных примеров
+npm run benchmark
+
+# Проверка браузерных сценариев (при наличии Playwright и Chromium)
+node tests/browser.mjs
+```
+
+Для браузерных проверок можно задать `PLAYWRIGHT_MODULE`, `PLAYWRIGHT_BROWSERS_PATH` и `SCREENSHOTS=1`. Реальный free-route QA через `tests/live-qa.mjs` требует явного opt-in: `RUN_LIVE_QA=1` и `QA_LOCAL_URL`, только локальный сервер. `QA_ONLY=clean` ограничивает проверку одним запросом. Не запускайте live QA автоматически в CI.
+
+## Безопасность и ограничения
+
+| Защита | Что это значит |
+| :-- | :-- |
+| Read-only GitHub | Только публичные PR по строго разрешённому URL; GET diff, без GitHub credentials и без переходов на другие адреса. |
+| Недоверенные данные | Diff не исполняется; модель не имеет инструментов, не может выполнять команды, одобрять PR или выполнять merge. |
+| Проверка результата | Только известные файлы и реальные добавленные строки, точная цитата, схема и допустимые уровни важности. Невалидные замечания скрываются. |
+| Серверный ключ | Loopback, обязательное разрешение на отправку, только free route и модели с суффиксом `:free`; ключ не отправляется в JS и не сохраняется в истории. |
+| Ограничения ресурсов | Diff до 60 КБ / 30 файлов / 1600 строк; лог до 12 КБ; до 20 замечаний; до 3 бесплатных попыток, 25 с на попытку; один активный запрос, пауза 1,5 с. |
+
+Хеш лога подтверждает целостность записанного примера и его соответствие diff, но не подлинность произвольного CI-лога. Локальная история не является общим серверным аудитом. Удалённые строки отображаются, однако замечания принимаются только на добавленных строках. Binary/mode-only diffs без текстового hunk не поддерживаются. Проверка секретов эвристическая, не DLP. Для публичного live-backend нужны аутентификация, HTTPS, устойчивые лимиты и контроль стоимости.
+
+## Структура репозитория
+
+```text
+docs/               UI, diff-парсер, примеры, тестовые логи, изображения
+src/                локальный сервер, OpenRouter и GitHub provider
+fixtures/           генератор записанных синтетических тестовых логов
+tests/              unit, HTTP, browser и opt-in live QA
+```
+
+## English summary
+
+An independent Applied AI project for evidence-grounded code review. It pairs a bounded diff parser, a free OpenRouter integration, exact citation validation, independent test evidence and human decisions. The public workspace uses prepared synthetic reports; real AI runs locally. No untrusted code is executed and no PR is modified.
+
+---
+
+**OSK Studio · Oleg Milutin**
+
+Продуктовая концепция, требования и критерии приёмки: Олег Милютин. Реализация и проверка выполнены с помощью AI-кодинг-агента по заданию Олега. Самостоятельный портфолио-проект; не заявляется как коммерческое внедрение.

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="250" viewBox="0 0 1200 250" role="img" aria-labelledby="title description">
+  <title id="title">OSK AI Code Reviewer</title>
+  <desc id="description">Read-only engineering workspace: diff, evidence, human decision.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" stop-color="#0b0b0b"/>
+      <stop offset="1" stop-color="#252525"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#424242" stroke-width="1" opacity=".23"/>
+    </pattern>
+  </defs>
+  <rect x="1" y="1" width="1198" height="248" rx="18" fill="url(#background)" stroke="#444444"/>
+  <rect x="817" y="1" width="382" height="248" rx="18" fill="url(#grid)"/>
+  <g transform="translate(46 44)">
+    <rect width="72" height="72" rx="16" fill="#292929" stroke="#595959"/>
+    <path d="M25 19L10 36L25 53M47 19L62 36L47 53" fill="none" stroke="#eeeeee" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M27 36l7 7 12-15" fill="none" stroke="#bcbcbc" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="143" y="57" fill="#bcbcbc" font-size="15" font-weight="700" letter-spacing="3" font-family="Arial, Helvetica, sans-serif">OSK STUDIO / APPLIED AI</text>
+  <text x="143" y="111" fill="#ffffff" font-size="48" font-weight="700" letter-spacing="-1.7" font-family="Arial, Helvetica, sans-serif">AI Code Reviewer</text>
+  <text x="48" y="164" fill="#d4d4d4" font-size="20" font-family="Arial, Helvetica, sans-serif">Read-only review. Evidence first. Human decision.</text>
+  <g font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="13" letter-spacing="1.1">
+    <rect x="48" y="188" width="155" height="30" rx="7" fill="#303030" stroke="#555555"/>
+    <text x="65" y="207" fill="#eeeeee">DIFF ANALYSIS</text>
+    <rect x="214" y="188" width="175" height="30" rx="7" fill="#303030" stroke="#555555"/>
+    <text x="231" y="207" fill="#eeeeee">EXACT EVIDENCE</text>
+    <rect x="400" y="188" width="190" height="30" rx="7" fill="#303030" stroke="#555555"/>
+    <text x="417" y="207" fill="#eeeeee">HUMAN IN THE LOOP</text>
+  </g>
+  <g transform="translate(868 43)" font-family="Arial, Helvetica, sans-serif">
+    <rect width="274" height="164" rx="13" fill="#181818" stroke="#777777"/>
+    <text x="18" y="27" fill="#a9a9a9" font-size="12" font-weight="700" letter-spacing="1.5">REVIEW PIPELINE</text>
+    <path d="M29 52v85" stroke="#666666" stroke-width="2"/>
+    <g fill="#e1e1e1" font-size="17" font-weight="700">
+      <circle cx="29" cy="59" r="9" fill="#777777"/><text x="48" y="65">01 / DIFF</text>
+      <circle cx="29" cy="97" r="9" fill="#a2a2a2"/><text x="48" y="103">02 / EVIDENCE</text>
+      <circle cx="29" cy="135" r="9" fill="#d8d8d8"/><text x="48" y="141">03 / DECISION</text>
+    </g>
+  </g>
+</svg>
