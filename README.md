@@ -37,3 +37,5 @@ The GitHub API endpoint is constructed only from strict github.com PR URLs, retr
 
 ## Limitations
 No authenticated private GitHub access. No arbitrary CI execution, no test execution in browser, no verification that imported third-party logs are authentic, no background queue or multi-user history. No deleted-file findings or binary diffs; only added-line evidence is accepted. No claim of complete detection. Human approval is always necessary. Static demo does not call OpenRouter.
+
+[Скриншот синтетического демо](docs/screenshots/code-review-demo.png).
