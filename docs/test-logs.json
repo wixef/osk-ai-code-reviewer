@@ -1,0 +1,18 @@
+{
+  "bug": {
+    "status": "failed",
+    "exitCode": 1,
+    "command": "node --input-type=module -e <hard-coded fixture assertion>",
+    "log": "node:internal/modules/run_main:111\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n13 !== 30\n\n    at file://[project]/[eval1]:1:71\n    at ModuleJob.run (node:internal/modules/esm/module_job:574:25)\n    at async node:internal/modules/esm/loader:232:26\n    at async ModuleLoader.executeModuleJob (node:internal/modules/esm/loader:229:20)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5) {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: 13,\n  expected: 30,\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v26.14.0\n",
+    "sha256": "db05f13f9a8b8efeb69e9b36a88c827e8aff53e8147e4f3a1cecf6acbb2d3fd5",
+    "diffSha256": "e069d17ec1b4296172e89a27334d8b5988df3dc0ceed54a3416a998684eec18b"
+  },
+  "clean": {
+    "status": "passed",
+    "exitCode": 0,
+    "command": "node --input-type=module -e <hard-coded fixture assertion>",
+    "log": "Fixture assertion passed\n",
+    "sha256": "ad6c0101a9616ac1bbd4a83ac2d7afa1d2d8556a8bfd8bf7cc82791338fc60c7",
+    "diffSha256": "2e569eab0c0f3cecf333e23decaa7e0c7e6b77cf0ef2bfa4453e9caa63188c3b"
+  }
+}
