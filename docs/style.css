@@ -7,3 +7,4 @@
 
 @media(max-width:840px){.file::after{content:'Прокрутите код по горизонтали →';display:block;padding:7px 12px;color:#68686f;font-size:10px;background:#f4f4f5;border-top:1px solid #d9d9dd}}
 .actions label[hidden]{display:none}.actions:has(label[hidden]){justify-content:flex-end}.header-right{max-width:45%;text-align:right}.header-right .dot{flex-shrink:0}
+.notice{background:transparent;border:0;border-bottom:1px solid var(--border);border-radius:0;padding:10px 2px 14px;margin:12px 0 16px;color:#68686f;font-weight:500;line-height:1.55}

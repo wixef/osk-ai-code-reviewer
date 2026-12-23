@@ -24,7 +24,7 @@ try{
    const page=await browser.newPage({viewport:{width,height:width===1440?1000:844},deviceScaleFactor:1});
    const errors=[];page.on('pageerror',e=>errors.push(e.message));
    await page.goto(base);await page.locator('#title').waitFor();
-   assert.match(await page.locator('#notice').textContent(),/OpenRouter здесь не вызывается/);
+   assert.match(await page.locator('#notice').textContent(),/отчёты по примерам подготовлены заранее.*OpenRouter доступно в локальной версии/);
    assert.equal(await page.locator('#mode').textContent(),'Интерактивная проверка');
    assert(!/(демо|demo)/i.test(await page.locator('body').innerText()));
    await page.locator('#run').click();await page.locator('.finding').waitFor();
