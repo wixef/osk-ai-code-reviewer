@@ -65,7 +65,7 @@ try{
    for(const id of ['clean','ambiguous','injection','empty']){await page.locator('[data-id="'+id+'"]').click();await page.locator('#run').click();await page.locator('#findings .empty').waitFor();}
    await page.locator('[data-id="bug"]').click();await page.locator('#run').click();await page.locator('.decision-controls button').last().click();await page.locator('#history .history').first().waitFor();
    assert.equal(await page.locator('#history .history').count(),2);
-   if(process.env.SCREENSHOTS==='1'&&[390,1440].includes(width)){await page.locator('#clearHistory').click();await page.locator('[data-id="bug"]').click();await page.locator('#run').click();await page.screenshot({path:path.join(root,'screenshots',width===390?'review-mobile.png':'code-review.png'),fullPage:true});}
+   if(process.env.SCREENSHOTS==='1'&&[390,1440].includes(width)){await page.locator('#clearHistory').click();await page.locator('[data-id="bug"]').click();await page.locator('#run').click();await page.screenshot({path:path.join(root,'screenshots',width===390?'review-mobile.png':'code-review.png'),fullPage:true});if(width===390){await page.locator('#review').evaluate(e=>e.scrollIntoView({block:'start'}));await page.screenshot({path:path.join(root,'screenshots','review-mobile-viewport.png'),fullPage:false});}else{await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:path.join(root,'screenshots','review-desktop-viewport.png'),fullPage:false});}}
    await page.close();
  }
 }finally{await browser?.close();server.close()}
