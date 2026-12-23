@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import fs from 'node:fs/promises';
+import {fileURLToPath,pathToFileURL} from 'node:url';
+import path from 'node:path';
+const runner=process.env.PLAYWRIGHT_MODULE;
+const {chromium}=runner?await import(pathToFileURL(runner)):await import('playwright');
+const root=fileURLToPath(new URL('../docs/',import.meta.url));
+const types={'.html':'text/html','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png'};
+const prefix='/osk-ai-code-reviewer/';
+const server=createServer(async(req,res)=>{
+  try{const u=new URL(req.url,'http://localhost');if(!u.pathname.startsWith(prefix)){res.writeHead(404);res.end();return}
+    const name=u.pathname.slice(prefix.length)||'index.html';const file=path.join(root,name);
+    if(!file.startsWith(root)){res.writeHead(403);res.end();return}
+    res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream'});res.end(await fs.readFile(file));
+  }catch{res.end()}
+});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+let browser;
+try{
+ browser=await chromium.launch({headless:true});
+ const base='http://127.0.0.1:'+server.address().port+prefix;
+ for(const width of [320,360,375,390,430,1440]){
+   const page=await browser.newPage({viewport:{width,height:width===1440?1000:844},deviceScaleFactor:1});
+   const errors=[];page.on('pageerror',e=>errors.push(e.message));
+   await page.goto(base);await page.locator('#title').waitFor();
+   await page.locator('#run').click();await page.locator('.finding').waitFor();
+   await page.locator('.finding button').first().click();
+   await page.locator('#history .history').waitFor();
+   await page.locator('#testLog').filter({hasText:'Хеш лога проверен'}).waitFor();
+   assert.equal(await page.locator('#testState').textContent(),'ПРОВАЛЕН');
+   await page.locator('#logFile').setInputFiles({name:'external.log',mimeType:'text/plain',buffer:Buffer.from('External test output: PASS')});
+   await page.locator('#testLog').filter({hasText:'подлинность не подтверждена'}).waitFor();
+   assert.equal(await page.locator('#testState').textContent(),'НЕ ПРОВЕРЕН');
+   await page.locator('[data-id="bug"]').click();
+   await page.locator('#run').click();
+   await page.locator('#testLog').filter({hasText:'Хеш лога проверен'}).waitFor();
+   const metrics=await page.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth,body:document.body.scrollWidth,diff:document.querySelector('.code').clientWidth,diffScroll:document.querySelector('.code').scrollWidth,oversized:[...document.querySelectorAll('body *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1&& !e.closest('.code')).map(e=>e.tagName+'.'+e.className).slice(0,12)}));
+   console.log(width,JSON.stringify(metrics));
+   assert(metrics.document<=width+1&&metrics.body<=width+1,'Page overflow at '+width);
+   assert.equal(metrics.oversized.length,0);
+   await page.locator('details summary').click();
+   assert(await page.locator('#import').isDisabled());
+   await page.locator('details summary').click();
+   assert.equal(errors.length,0);
+   await page.reload();await page.locator('#history .history').waitFor();
+   for(const id of ['clean','ambiguous','injection','empty']){await page.locator('[data-id="'+id+'"]').click();await page.locator('#run').click();await page.locator('#findings .empty').waitFor();}
+   await page.locator('[data-id="bug"]').click();await page.locator('#run').click();await page.locator('.finding button').last().click();await page.locator('#history .history').first().waitFor();
+   assert.equal(await page.locator('#history .history').count(),2);
+   if(process.env.SCREENSHOTS==='1'&&[390,1440].includes(width)){await page.locator('#clearHistory').click();await page.locator('[data-id="bug"]').click();await page.locator('#run').click();await page.screenshot({path:path.join(root,'screenshots',width===390?'review-mobile.png':'code-review-demo.png'),fullPage:true});}
+   await page.close();
+ }
+}finally{await browser?.close();server.close()}
