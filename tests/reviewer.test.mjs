@@ -22,3 +22,13 @@ test('audit helpers restore only exact diff and finding, newest decision wins',a
  assert.deepEqual(triageSummary(report),{valid:1,withheld:0,confirmed:0,rejected:1,decided:1,pending:0});
  assert.deepEqual(triageSummary(null),{valid:0,withheld:0,confirmed:0,rejected:0,decided:0,pending:0});
 });
+test('OSK stylesheet and product icon use grayscale only',async()=>{
+ for(const file of ['../docs/style.css','../docs/icon.svg']){
+  const content=await fs.readFile(new URL(file,import.meta.url),'utf8');
+  for(const match of content.matchAll(/#([\da-f]{8}|[\da-f]{6}|[\da-f]{4}|[\da-f]{3})(?![\da-f])/gi)){
+   const raw=match[1].length<=4?[...match[1]].map(v=>v+v).join(''):match[1];
+   assert.equal(raw.slice(0,2).toLowerCase(),raw.slice(2,4).toLowerCase(),match[0]);
+   assert.equal(raw.slice(2,4).toLowerCase(),raw.slice(4,6).toLowerCase(),match[0]);
+  }
+ }
+});
